@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PicPlay - Instagram-like App</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: Arial, sans-serif; }
+        body { background: #f0f2f5; display: flex; }
+        
+        /* Sidebar */
+        .sidebar { width: 250px; background: white; height: 100vh; position: fixed; padding: 20px; border-right: 1px solid #ddd; }
+        .logo { font-size: 28px; font-weight: bold; color: #e1306c; margin-bottom: 30px; }
+        .nav { list-style: none; }
+        .nav li { padding: 12px 15px; margin: 8px 0; border-radius: 10px; cursor: pointer; display: flex; align-items: center; gap: 12px; }
+        .nav li:hover, .nav li.active { background: #f0f2f5; }
+        
+        /* Main Feed */
+        .main { margin-left: 250px; flex: 1; padding: 20px; max-width: 600px; margin: 0 auto; }
+        .create-post { background: white; padding: 15px; border-radius: 12px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        .feed { display: flex; flex-direction: column; gap: 20px; }
+        
+        /* Post Card */
+        .post { background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        .post-header { padding: 12px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid #eee; }
+        .post-img { width: 100%; max-height: 500px; object-fit: cover; }
+        .post-video { width: 100%; max-height: 500px; }
+        .post-actions { padding: 12px; display: flex; gap: 15px; }
+        .short-video { height: 400px; background: #000; position: relative; }
+        .short-video video { width: 100%; height: 100%; object-fit: cover; }
+        
+        /* Bottom Bar (Mobile feel) */
+        .bottom-bar { position: fixed; bottom: 0; left: 0; right: 0; background: white; display: none; justify-content: space-around; padding: 10px 0; border-top: 1px solid #ddd; }
+        
+        @media (max-width: 768px) {
+            .sidebar { display: none; }
+            .bottom-bar { display: flex; }
+            .main { margin-left: 0; padding-bottom: 70px; }
+        }
+        
+        /* Subscription Modal */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); align-items: center; justify-content: center; }
+        .modal-content { background: white; padding: 25px; border-radius: 16px; width: 90%; max-width: 400px; }
+        .plan { border: 2px solid #ddd; padding: 15px; margin: 12px 0; border-radius: 12px; cursor: pointer; }
+        .plan.popular { border-color: #e1306c; position: relative; }
+        .plan.popular::after { content: "Popular"; position: absolute; top: -10px; right: 15px; background: #e1306c; color: white; padding: 2px 10px; border-radius: 12px; font-size: 12px; }
+    </style>
+</head>
+<body>
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <div class="logo">PicPlay</div>
+        <ul class="nav">
+            <li class="active">🏠 Home</li>
+            <li>🔍 Explore</li>
+            <li onclick="showCreateModal()">➕ Create</li>
+            <li>❤️ Reels</li>
+            <li>🎮 Games</li>
+            <li>👤 Profile</li>
+            <li onclick="showSubscriptionModal()">💎 Subscribe</li>
+        </ul>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main">
+        <!-- Create Post -->
+        <div class="create-post">
+            <input type="text" placeholder="What's on your mind?" style="width:100%; padding:12px; border:none; background:#f0f2f5; border-radius:30px;">
+            <div style="display:flex; justify-content:space-around; margin-top:12px; border-top:1px solid #eee; padding-top:12px;">
+                <button onclick="uploadMedia('photo')" style="background:none; border:none; color:#e1306c; cursor:pointer;">📷 Photo/Video</button>
+                <button onclick="uploadMedia('video')" style="background:none; border:none; color:#e1306c; cursor:pointer;">🎥 Reel</button>
+                <button onclick="uploadMedia('game')" style="background:none; border:none; color:#e1306c; cursor:pointer;">🎮 Game</button>
+            </div>
+        </div>
+
+        <!-- Feed -->
+        <div class="feed" id="feed">
+            <!-- Sample Posts will be added by JS -->
+        </div>
+    </div>
+
+    <!-- Bottom Bar -->
+    <div class="bottom-bar">
+        <div>🏠</div>
+        <div>🔍</div>
+        <div onclick="showCreateModal()">➕</div>
+        <div>❤️</div>
+        <div>👤</div>
+    </div>
+
+    <!-- Create Modal -->
+    <div id="createModal" class="modal">
+        <div class="modal-content">
+            <h2>Create New Post</h2>
+            <input type="file" id="mediaInput" accept="image/*,video/*" style="margin:20px 0;">
+            <textarea placeholder="Write a caption..." style="width:100%; height:80px; margin:10px 0;"></textarea>
+            <button onclick="postContent()" style="background:#e1306c; color:white; border:none; padding:12px; width:100%; border-radius:8px;">Share</button>
+            <button onclick="hideCreateModal()" style="margin-top:10px; background:none; border:1px solid #ddd; padding:12px; width:100%; border-radius:8px;">Cancel</button>
+        </div>
+    </div>
+
+    <!-- Subscription Modal -->
+    <div id="subModal" class="modal">
+        <div class="modal-content">
+            <h2>Choose Your Plan</h2>
+            <div class="plan" onclick="subscribe('basic')">
+                <strong>Basic - $4.99/mo</strong><br>
+                <small>Unlimited posts • No ads • 1 GB storage</small>
+            </div>
+            <div class="plan popular" onclick="subscribe('pro')">
+                <strong>Pro - $9.99/mo</strong><br>
+                <small>Everything in Basic + Priority support • 10 GB • Monetization</small>
+            </div>
+            <div class="plan" onclick="subscribe('game')">
+                <strong>Game Creator - $19.99/mo</strong><br>
+                <small>Upload &amp; monetize games • Advanced analytics</small>
+            </div>
+            <button onclick="hideSubscriptionModal()" style="margin-top:15px;">Close</button>
+        </div>
+    </div>
+
+    <script>
+        // Sample Feed Data
+        let posts = [
+            {
+                type: "image",
+                user: "sarah.design",
+                content: "https://picsum.photos/id/1015/600/400",
+                caption: "Beautiful sunset in the mountains 🌄",
+                likes: 1240
+            },
+            {
+                type: "video",
+                user: "travelvibes",
+                content: "https://assets.mixkit.co/videos/preview/754/754-small.mp4",
+                caption: "Short travel reel - autoplay enabled",
+                likes: 890
+            },
+            {
+                type: "reel",
+                user: "dancequeen",
+                content: "https://assets.mixkit.co/videos/preview/343/343-small.mp4",
+                caption: "New dance challenge 🔥",
+                likes: 3240
+            }
+        ];
+
+        function renderFeed() {
+            const feed = document.getElementById('feed');
+            feed.innerHTML = '';
+            
+            posts.forEach(post => {
+                const postEl = document.createElement('div');
+                postEl.className = 'post';
+                
+                let mediaHTML = '';
+                
+                if (post.type === 'image') {
+                    mediaHTML = `<img src="${post.content}" class="post-img" alt="post">`;
+                } else if (post.type === 'video' || post.type === 'reel') {
+                    mediaHTML = `
+                        <video class="post-video" ${post.type === 'reel' ? 'autoplay loop muted' : 'controls'} playsinline>
+                            <source src="${post.content}" type="video/mp4">
+                        </video>`;
+                }
+                
+                postEl.innerHTML = `
+                    <div class="post-header">
+                        <div style="width:40px;height:40px;background:#ddd;border-radius:50%;"></div>
+                        <strong>${post.user}</strong>
+                    </div>
+                    ${mediaHTML}
+                    <div class="post-actions">
+                        ❤️ ${post.likes} &nbsp; 💬 &nbsp; 📤
+                    </div>
+                    <div style="padding:0 12px 15px;">
+                        <strong>${post.user}</strong> ${post.caption}
+                    </div>
+                `;
+                feed.appendChild(postEl);
+            });
+        }
+
+        // Upload simulation
+        function uploadMedia(type) {
+            document.getElementById('createModal').style.display = 'flex';
+            // In real app - filter file types
+        }
+
+        function showCreateModal() {
+            document.getElementById('createModal').style.display = 'flex';
+        }
+
+        function hideCreateModal() {
+            document.getElementById('createModal').style.display = 'none';
+        }
+
+        function postContent() {
+            alert("✅ Post shared successfully! (Demo)");
+            hideCreateModal();
+            // In real app - add to feed
+            renderFeed();
+        }
+
+        function showSubscriptionModal() {
+            document.getElementById('subModal').style.display = 'flex';
+        }
+
+        function hideSubscriptionModal() {
+            document.getElementById('subModal').style.display = 'none';
+        }
+
+        function subscribe(plan) {
+            alert(`🎉 Subscribed to ${plan.toUpperCase()} plan! Thank you.`);
+            hideSubscriptionModal();
+        }
+
+        // Initialize
+        window.onload = () => {
+            renderFeed();
+            
+            // Autoplay short videos when in viewport (demo)
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    const video = entry.target.querySelector('video');
+                    if (video) {
+                        if (entry.isIntersecting) video.play();
+                        else video.pause();
+                    }
+                });
+            }, { threshold: 0.6 });
+            
+            setTimeout(() => {
+                document.querySelectorAll('.post').forEach(p => observer.observe(p));
+            }, 1000);
+        };
+    </script>
+</body>
+</html>
